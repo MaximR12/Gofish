@@ -1,7 +1,7 @@
 package engine
 
 const (
-	squareCount uint8 = 64
+	squareCount square = 64
 )
 
 type board struct {

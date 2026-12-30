@@ -23,10 +23,20 @@ bitboards use little endian rank file mappings
 type bitboard uint64
 
 const (
+	rank1 bitboard = 0x00000000000000FF
+	rank7 bitboard = 0x00FF000000000000
+	rank8 bitboard = 0xFF00000000000000
+
+	notRank1 bitboard = ^rank1
+	notRank8 bitboard = ^rank8
+
 	notAFile  bitboard = 0xFEFEFEFEFEFEFEFE
 	notHFile  bitboard = 0x7F7F7F7F7F7F7F7F
 	notABFile bitboard = 0xFCFCFCFCFCFCFCFC
 	notGHFile bitboard = 0x3F3F3F3F3F3F3F3F
+
+	aFile bitboard = ^notAFile
+	hFile bitboard = ^notHFile
 )
 
 func printBitboard(b bitboard) {
@@ -156,4 +166,5 @@ const (
 	see
 	ssw
 	sww
+	directionCount
 )
