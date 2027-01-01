@@ -1,8 +1,8 @@
 package engine
 
-var rayTable = initRayAttackTable()
+var rayTable, lineTable = initDirectionAttackTables()
 
-func initRankAttacks(table *[directionCount][squareCount]bitboard) {
+func initRankAttacks(rayTable *[directionCount][squareCount]bitboard, lineTable *[axisCount][squareCount]bitboard) {
 	var east bitboard = 0x00000000000000FE
 	nextRank := rank1
 	for sq := range int(squareCount) {
@@ -10,14 +10,16 @@ func initRankAttacks(table *[directionCount][squareCount]bitboard) {
 			nextRank <<= 8
 		}
 
-		table[e][sq] = east & ^nextRank
+		rayTable[e][sq] = east & ^nextRank
+		lineTable[rank][sq] = east & ^nextRank
 		east <<= 1
 	}
 
 	var west bitboard = 0x7F00000000000000
 	nextRank = rank7
 	for sq := int(squareCount - 1); sq >= 0; sq-- {
-		table[w][sq] = west & ^nextRank
+		rayTable[w][sq] = west & ^nextRank
+		lineTable[rank][sq] |= west & ^nextRank
 
 		if sq%8 == 0 {
 			nextRank >>= 8
@@ -27,26 +29,29 @@ func initRankAttacks(table *[directionCount][squareCount]bitboard) {
 	}
 }
 
-func initFileAttacks(table *[directionCount][squareCount]bitboard) {
+func initFileAttacks(rayTable *[directionCount][squareCount]bitboard, lineTable *[axisCount][squareCount]bitboard) {
 	var north bitboard = 0x0101010101010100
 	for sq := range int(squareCount) {
-		table[n][sq] = north
+		rayTable[n][sq] = north
+		lineTable[file][sq] = north
 		north <<= 1
 	}
 
 	var south bitboard = 0x0080808080808080
 	for sq := int(squareCount - 1); sq >= 0; sq-- {
-		table[s][sq] = south
+		rayTable[s][sq] = south
+		lineTable[file][sq] |= south
 		south >>= 1
 	}
 }
 
-func initDiagAttacks(table *[directionCount][squareCount]bitboard) {
+func initDiagAttacks(rayTable *[directionCount][squareCount]bitboard, lineTable *[axisCount][squareCount]bitboard) {
 	var northEast bitboard = 0x8040201008040200
 	for file := range 8 {
 		ray := northEast
 		for rank := 0; rank < int(squareCount); rank += 8 {
-			table[ne][rank+file] = ray
+			rayTable[ne][rank+file] = ray
+			lineTable[diag][rank+file] = ray
 			ray <<= 8
 		}
 
@@ -57,7 +62,8 @@ func initDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	for file := 7; file >= 0; file-- {
 		ray := southWest
 		for rank := int(squareCount - 8); rank >= 0; rank -= 8 {
-			table[sw][rank+file] = ray
+			rayTable[sw][rank+file] = ray
+			lineTable[diag][rank+file] |= ray
 			ray >>= 8
 		}
 
@@ -65,12 +71,13 @@ func initDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	}
 }
 
-func initAntiDiagAttacks(table *[directionCount][squareCount]bitboard) {
+func initAntiDiagAttacks(rayTable *[directionCount][squareCount]bitboard, lineTable *[axisCount][squareCount]bitboard) {
 	var northWest bitboard = 0x0102040810204000
 	for file := 7; file >= 0; file-- {
 		ray := northWest
 		for rank := 0; rank < int(squareCount); rank += 8 {
-			table[nw][rank+file] = ray
+			rayTable[nw][rank+file] = ray
+			lineTable[antiDiag][rank+file] = ray
 			ray <<= 8
 		}
 
@@ -81,7 +88,8 @@ func initAntiDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	for file := range 8 {
 		ray := southEast
 		for rank := int(squareCount - 8); rank >= 0; rank -= 8 {
-			table[se][rank+file] = ray
+			rayTable[se][rank+file] = ray
+			lineTable[antiDiag][rank+file] |= ray
 			ray >>= 8
 		}
 
@@ -89,13 +97,35 @@ func initAntiDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	}
 }
 
-func initRayAttackTable() [directionCount][squareCount]bitboard {
-	var table [directionCount][squareCount]bitboard
+func initDirectionAttackTables() ([directionCount][squareCount]bitboard, [axisCount][squareCount]bitboard) {
+	var rayTable [directionCount][squareCount]bitboard
+	var lineTable [axisCount][squareCount]bitboard
 
-	initRankAttacks(&table)
-	initFileAttacks(&table)
-	initDiagAttacks(&table)
-	initAntiDiagAttacks(&table)
+	initRankAttacks(&rayTable, &lineTable)
+	initFileAttacks(&rayTable, &lineTable)
+	initDiagAttacks(&rayTable, &lineTable)
+	initAntiDiagAttacks(&rayTable, &lineTable)
+
+	return rayTable, lineTable
+}
+
+var betweenTable = initBetweenTable()
+
+func initBetweenTable() [squareCount][squareCount]bitboard {
+	var table [squareCount][squareCount]bitboard
+
+	for sq1 := range squareCount {
+		for sq2 := range squareCount {
+			bishopIntersect := bishopAttacks(sq1, empty) & bishopAttacks(sq2, empty)
+			rookIntersect := rookAttacks(sq1, empty) & rookAttacks(sq2, empty)
+
+			if bishopIntersect != 0 {
+				table[sq1][sq2] = bishopIntersect
+			} else {
+				table[sq1][sq2] = rookIntersect
+			}
+		}
+	}
 
 	return table
 }
@@ -412,6 +442,14 @@ func initMagicTable() [magicTableSize]bitboard {
 
 func ray(dir direction, sq square) bitboard {
 	return rayTable[dir][sq]
+}
+
+func line(axis axis, sq square) bitboard {
+	return lineTable[axis][sq]
+}
+
+func between(sq1 square, sq2 square) bitboard {
+	return betweenTable[sq1][sq2]
 }
 
 func whitePawnAttacks(sq square) bitboard {

@@ -35,6 +35,9 @@ bitboards use little endian rank file mappings
 type bitboard uint64
 
 const (
+	empty    bitboard = 0x0000000000000000
+	universe bitboard = 0xFFFFFFFFFFFFFFFF
+
 	rank1 bitboard = 0x00000000000000FF
 	rank7 bitboard = 0x00FF000000000000
 	rank8 bitboard = 0xFF00000000000000
@@ -137,10 +140,10 @@ func shiftSWW(b bitboard) bitboard {
 	return (b >> 10) & notGHFile
 }
 
-type side uint8
+type color uint8
 
 const (
-	white side = iota
+	white color = iota
 	black
 	sideCount
 )
@@ -179,4 +182,14 @@ const (
 	ssw
 	sww
 	directionCount
+)
+
+type axis uint8
+
+const (
+	rank axis = iota
+	file
+	diag
+	antiDiag
+	axisCount
 )

@@ -9,9 +9,9 @@ type board struct {
 	queenCastle   [sideCount]bool
 	halfMoveClock uint16
 	fullMoveCount uint16
-	turn          side
+	turn          color
 }
 
-func (b *board) pieceSet(pType pieceType, color side) bitboard {
-	return b.pieces[color][pType]
+func (b *board) pieceSet(pType pieceType, turn color) bitboard {
+	return b.pieces[turn][pType]
 }
