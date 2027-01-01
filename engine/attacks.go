@@ -34,7 +34,7 @@ func initFileAttacks(table *[directionCount][squareCount]bitboard) {
 		north <<= 1
 	}
 
-	var south bitboard = 0x7F00000000000000
+	var south bitboard = 0x0080808080808080
 	for sq := int(squareCount - 1); sq >= 0; sq-- {
 		table[s][sq] = south
 		south >>= 1
@@ -57,11 +57,11 @@ func initDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	for file := 7; file >= 0; file-- {
 		ray := southWest
 		for rank := int(squareCount - 8); rank >= 0; rank -= 8 {
-			table[ne][rank+file] = ray
+			table[sw][rank+file] = ray
 			ray >>= 8
 		}
 
-		northEast = shiftE(northEast)
+		southWest = shiftW(southWest)
 	}
 }
 
@@ -70,7 +70,7 @@ func initAntiDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	for file := 7; file >= 0; file-- {
 		ray := northWest
 		for rank := 0; rank < int(squareCount); rank += 8 {
-			table[ne][rank+file] = ray
+			table[nw][rank+file] = ray
 			ray <<= 8
 		}
 
@@ -81,7 +81,7 @@ func initAntiDiagAttacks(table *[directionCount][squareCount]bitboard) {
 	for file := range 8 {
 		ray := southEast
 		for rank := int(squareCount - 8); rank >= 0; rank -= 8 {
-			table[ne][rank+file] = ray
+			table[se][rank+file] = ray
 			ray >>= 8
 		}
 
@@ -198,8 +198,8 @@ func genBishopAttacks(bishops bitboard, empty bitboard) bitboard {
 	return fillNE(bishops, empty) | fillNW(bishops, empty) | fillSE(bishops, empty) | fillSW(bishops, empty)
 }
 
-func genRookAttacks(bishops bitboard, empty bitboard) bitboard {
-	return fillN(bishops, empty) | fillS(bishops, empty) | fillE(bishops, empty) | fillW(bishops, empty)
+func genRookAttacks(rooks bitboard, empty bitboard) bitboard {
+	return fillN(rooks, empty) | fillS(rooks, empty) | fillE(rooks, empty) | fillW(rooks, empty)
 }
 
 func genKingAttacks(king bitboard) bitboard {

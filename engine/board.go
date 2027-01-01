@@ -1,9 +1,5 @@
 package engine
 
-const (
-	squareCount square = 64
-)
-
 type board struct {
 	pieces        [sideCount][pieceTypeCount]bitboard
 	empty         bitboard
